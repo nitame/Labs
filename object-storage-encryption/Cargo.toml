@@ -1,0 +1,16 @@
+[package]
+name = "lab"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+aes-gcm = "0.11.1"
+aes-kw = "0.3.1"
+anyhow = "1.0.105"
+aws-config = "1.15.0"
+aws-sdk-s3 = "1.166.0"
+base64 = "0.23.1"
+clap = { version = "4.6.10", features = ["derive"] }
+md-5 = "0.11.0"
+rand = "0.10.5"
+tokio = { version = "1.54.2", features = ["rt-multi-thread", "macros", "fs", "net", "io-util"] }

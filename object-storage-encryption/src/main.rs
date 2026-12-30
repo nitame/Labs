@@ -132,58 +132,37 @@ async fn main() -> Result<()> {
         }
 
         Cmd::CseKeygen => {
-            fs::create_dir_all(keys_dir())?;
-            let n = kek_names().unwrap_or_default().len() + 1;
-            let path = keys_dir().join(format!("cse-kek-v{n}.bin"));
-            fs::write(&path, cse::random_key())?;
-            println!("created {}", path.display());
+            // TODO(step 3): create $LAB_KEYS (`keys_dir()`) if needed, then write a fresh
+            // `cse::random_key()` to `cse-kek-v{N}.bin` where N = number of existing KEKs + 1
+            // (see `kek_names()`). Print `created <path>`.
+            todo!("step 3: cse-keygen")
         }
 
         Cmd::CsePut { file, key } => {
-            let (kek_name, kek) = newest_kek()?;
-            let plaintext = fs::read(&file)?;
-            let (ciphertext, envelope) = cse::seal(&kek_name, &kek, &cse::aad(&bucket, &key), &plaintext)?;
-            s3.put_object()
-                .bucket(&bucket)
-                .key(&key)
-                .body(ByteStream::from(ciphertext.clone()))
-                .set_metadata(Some(envelope.to_metadata()))
-                .send()
-                .await?;
-            println!("put s3://{bucket}/{key}: {} B plaintext -> {} B ciphertext, KEK {kek_name}", plaintext.len(), ciphertext.len());
+            // TODO(step 3): take the newest KEK (`newest_kek()`), read `file`, encrypt it with
+            // `cse::seal` using `cse::aad(&bucket, &key)`, then `put_object` the CIPHERTEXT as
+            // body and the envelope (`envelope.to_metadata()`, via `set_metadata`) as metadata.
+            // Print `put s3://bucket/key: N B plaintext -> M B ciphertext, KEK name`.
+            todo!("step 3: cse-put")
         }
 
         Cmd::CseGet { key } => {
-            let obj = s3.get_object().bucket(&bucket).key(&key).send().await?;
-            let envelope = cse::Envelope::from_metadata(&obj.metadata().cloned().unwrap_or_default())?;
-            let ciphertext = obj.body.collect().await?.into_bytes();
-            let plaintext = cse::open(&load_kek(&envelope.kek_name)?, &cse::aad(&bucket, &key), &envelope, &ciphertext)?;
-            std::io::stdout().write_all(&plaintext)?;
+            // TODO(step 3): `get_object`, rebuild the envelope with `cse::Envelope::from_metadata`,
+            // load the KEK it names (`load_kek`), `cse::open` the body with the same AAD as in
+            // cse-put, and write the plaintext to stdout.
+            todo!("step 3: cse-get")
         }
 
         Cmd::CseRewrap { prefix } => {
-            let (new_name, new_kek) = newest_kek()?;
-            let mut pages = s3.list_objects_v2().bucket(&bucket).prefix(&prefix).into_paginator().send();
-            while let Some(page) = pages.next().await {
-                for key in page?.contents().iter().filter_map(|o| o.key()) {
-                    let head = s3.head_object().bucket(&bucket).key(key).send().await?;
-                    let envelope = cse::Envelope::from_metadata(&head.metadata().cloned().unwrap_or_default())?;
-                    if envelope.kek_name == new_name {
-                        continue;
-                    }
-                    let rewrapped = cse::rewrap(&load_kek(&envelope.kek_name)?, &new_name, &new_kek, &envelope)?;
-                    // Server-side copy onto itself with new metadata: the ciphertext never leaves the server.
-                    s3.copy_object()
-                        .bucket(&bucket)
-                        .key(key)
-                        .copy_source(format!("{bucket}/{key}"))
-                        .metadata_directive(MetadataDirective::Replace)
-                        .set_metadata(Some(rewrapped.to_metadata()))
-                        .send()
-                        .await?;
-                    println!("rewrapped {key} -> {new_name}");
-                }
-            }
+            // TODO(step 3): for every object under `prefix` (`list_objects_v2` + paginator):
+            //   1. `head_object`, rebuild the envelope from its metadata;
+            //   2. skip it if it already uses the newest KEK (`newest_kek()`);
+            //   3. `cse::rewrap` it with the old KEK (`load_kek`) and the newest one;
+            //   4. `copy_object` the object ONTO ITSELF (copy_source = "bucket/key") with
+            //      `MetadataDirective::Replace` and the new metadata: the ciphertext never
+            //      leaves the server;
+            //   5. print `rewrapped <key> -> <new kek name>`.
+            todo!("step 3: cse-rewrap")
         }
     }
     Ok(())

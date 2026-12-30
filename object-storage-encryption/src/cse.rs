@@ -114,13 +114,11 @@ pub fn open(kek: &Key, aad: &[u8], env: &Envelope, ciphertext: &[u8]) -> Result<
 }
 
 /// KEK rotation: only the 40-byte wrapped DEK changes, the ciphertext is untouched.
+///
+/// TODO(step 3): unwrap the DEK with `old_kek`, wrap it again with `new_kek`, and return an
+/// Envelope with the new KEK name, the SAME nonce and the new wrapped DEK.
 pub fn rewrap(old_kek: &Key, new_name: &str, new_kek: &Key, env: &Envelope) -> Result<Envelope> {
-    let dek = unwrap(old_kek, &env.wrapped_dek)?;
-    Ok(Envelope {
-        kek_name: new_name.into(),
-        nonce: env.nonce,
-        wrapped_dek: wrap(new_kek, &dek)?,
-    })
+    todo!("step 3: re-wrap the DEK under the new KEK")
 }
 
 #[cfg(test)]

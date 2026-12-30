@@ -57,60 +57,38 @@ pub fn random_key() -> Key {
     rand::random()
 }
 
+/// TODO(step 2): wrap the 32-byte `dek` with the `kek` using AES key wrap (RFC 3394):
+/// `AesKw::<Aes256>::new(..).wrap_key(dek, &mut buf)` with a 40-byte buffer (DEK + 8-byte check).
 fn wrap(kek: &Key, dek: &Key) -> Result<Vec<u8>> {
-    let mut buf = [0u8; 40];
-    let out = AesKw::<Aes256>::new(&(*kek).into())
-        .wrap_key(dek, &mut buf)
-        .map_err(|e| anyhow!("wrap: {e:?}"))?;
-    Ok(out.to_vec())
+    todo!("step 2: wrap the DEK")
 }
 
+/// TODO(step 2): the inverse of `wrap`. A wrong KEK must give the error
+/// "cannot unwrap the DEK: wrong or missing KEK".
 fn unwrap(kek: &Key, wrapped: &[u8]) -> Result<Key> {
-    let mut buf = [0u8; 32];
-    let out = AesKw::<Aes256>::new(&(*kek).into())
-        .unwrap_key(wrapped, &mut buf)
-        .map_err(|_| anyhow!("cannot unwrap the DEK: wrong or missing KEK"))?;
-    Ok(out.try_into()?)
+    todo!("step 2: unwrap the DEK")
 }
 
 /// Encrypt with a fresh DEK and nonce (never reuse a nonce under the same key).
+///
+/// TODO(step 2): generate a fresh DEK (`random_key()`) and a random 12-byte nonce, encrypt
+/// `plaintext` with AES-256-GCM (`Aes256Gcm::new(&dek.into()).encrypt(&nonce.into(), Payload { msg, aad })`),
+/// wrap the DEK with the KEK, and return the ciphertext with an `Envelope` (KEK name, nonce, wrapped DEK).
 pub fn seal(
     kek_name: &str,
     kek: &Key,
     aad: &[u8],
     plaintext: &[u8],
 ) -> Result<(Vec<u8>, Envelope)> {
-    let dek = random_key();
-    let nonce: [u8; 12] = rand::random();
-    let ciphertext = Aes256Gcm::new(&dek.into())
-        .encrypt(
-            &nonce.into(),
-            Payload {
-                msg: plaintext,
-                aad,
-            },
-        )
-        .map_err(|_| anyhow!("encrypt failed"))?;
-    let envelope = Envelope {
-        kek_name: kek_name.into(),
-        nonce,
-        wrapped_dek: wrap(kek, &dek)?,
-    };
-    Ok((ciphertext, envelope))
+    todo!("step 2: seal")
 }
 
 /// Fails if the ciphertext, the nonce, the wrapped DEK or the location were tampered with.
+///
+/// TODO(step 2): unwrap the DEK, then decrypt with AES-256-GCM using the envelope's nonce and the
+/// same AAD as in `seal`. On failure return "authentication failed: data tampered with, or copied to another key".
 pub fn open(kek: &Key, aad: &[u8], env: &Envelope, ciphertext: &[u8]) -> Result<Vec<u8>> {
-    let dek = unwrap(kek, &env.wrapped_dek)?;
-    Aes256Gcm::new(&dek.into())
-        .decrypt(
-            &env.nonce.into(),
-            Payload {
-                msg: ciphertext,
-                aad,
-            },
-        )
-        .map_err(|_| anyhow!("authentication failed: data tampered with, or copied to another key"))
+    todo!("step 2: open")
 }
 
 /// KEK rotation: only the 40-byte wrapped DEK changes, the ciphertext is untouched.
@@ -190,23 +168,5 @@ mod tests {
         let (_, _, _, env) = sealed(b"x");
         let back = Envelope::from_metadata(&env.to_metadata()).unwrap();
         assert_eq!((back.kek_name, back.nonce, back.wrapped_dek), (env.kek_name, env.nonce, env.wrapped_dek));
-    }
-
-    #[test]
-    fn rewrap_changes_only_the_wrapped_dek() {
-        let (old, aad, ct, env) = sealed(b"secret");
-        let new = random_key();
-        let re = rewrap(&old, "cse-kek-v2", &new, &env).unwrap();
-        assert_eq!(re.kek_name, "cse-kek-v2");
-        assert_eq!(re.nonce, env.nonce);
-        assert_ne!(re.wrapped_dek, env.wrapped_dek);
-        assert_eq!(open(&new, &aad, &re, &ct).unwrap(), b"secret", "ciphertext untouched, new KEK opens it");
-        assert!(open(&old, &aad, &re, &ct).is_err(), "old KEK no longer opens it");
-    }
-
-    #[test]
-    fn rewrap_with_wrong_old_kek_fails() {
-        let (_, _, _, env) = sealed(b"secret");
-        assert!(rewrap(&random_key(), "cse-kek-v2", &random_key(), &env).is_err());
     }
 }

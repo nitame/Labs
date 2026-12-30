@@ -65,9 +65,10 @@ async fn client() -> Client {
 }
 
 /// SSE-C headers: algorithm, the key itself, and its MD5 (lets the server detect a corrupted key).
+///
+/// TODO(step 1): read the 32-byte key with `read_key`, return (base64 of the key, base64 of its MD5).
 fn sse_c_headers(path: &Path) -> Result<(String, String)> {
-    let key = read_key(path)?;
-    Ok((B64.encode(key), B64.encode(Md5::digest(key))))
+    todo!("step 1: SSE-C headers")
 }
 
 fn keys_dir() -> PathBuf {
@@ -108,27 +109,19 @@ async fn main() -> Result<()> {
 
     match Cmd::parse() {
         Cmd::Put { file, key, sse_s3, sse_c } => {
-            let mut req = s3.put_object().bucket(&bucket).key(&key).body(ByteStream::from_path(&file).await?);
-            if sse_s3 {
-                req = req.server_side_encryption(ServerSideEncryption::Aes256);
-            }
-            if let Some(path) = sse_c {
-                // The key travels in a request header.
-                let (k, md5) = sse_c_headers(&path)?;
-                req = req.sse_customer_algorithm("AES256").sse_customer_key(k).sse_customer_key_md5(md5);
-            }
-            req.send().await?;
-            println!("put s3://{bucket}/{key}");
+            // TODO(step 1): `s3.put_object()` with the bucket, the key and the file as body
+            // (`ByteStream::from_path`). Then:
+            //   - `--sse-s3`: add `.server_side_encryption(ServerSideEncryption::Aes256)`;
+            //   - `--sse-c <keyfile>`: add `.sse_customer_algorithm("AES256")`, `.sse_customer_key(..)`
+            //     and `.sse_customer_key_md5(..)` from `sse_c_headers`.
+            // Send it and print `put s3://bucket/key`.
+            todo!("step 1: put")
         }
 
         Cmd::Get { key, sse_c } => {
-            let mut req = s3.get_object().bucket(&bucket).key(&key);
-            if let Some(path) = sse_c {
-                let (k, md5) = sse_c_headers(&path)?;
-                req = req.sse_customer_algorithm("AES256").sse_customer_key(k).sse_customer_key_md5(md5);
-            }
-            let body = req.send().await?.body.collect().await?.into_bytes();
-            std::io::stdout().write_all(&body)?;
+            // TODO(step 1): `s3.get_object()`; with `--sse-c <keyfile>` send the same three SSE-C
+            // parameters as in `put`. Collect the body and write it to stdout.
+            todo!("step 1: get")
         }
 
         Cmd::CseKeygen => {

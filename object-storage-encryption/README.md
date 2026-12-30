@@ -12,24 +12,28 @@
 | 4 | Client-side envelope encryption (AES-256-GCM + key wrap) | 12 min |
 | 5 | Key rotation and comparison | 6 min |
 
-### Coding steps (git tags)
+Everything runs on your laptop, no Docker, no cloud account, no KMS. All keys are generated locally in `./keys`; we pretend they live in a safe, backed-up place.
 
-The branch you are on (`main`) holds the finished lab. To write the code yourself, start from a tag: each one is the lab with some function bodies replaced by `todo!()`, everything else already working.
+### Coding steps (git tags and branches)
 
-| Tag | Parts | You implement |
-|---|---|---|
-| `object-storage-encryption/step-1-server-side` | 1, 2, 3 | `sse_c_headers`, `Cmd::Put`, `Cmd::Get` in `src/main.rs` |
-| `object-storage-encryption/step-2-client-crypto` | 4 (first half) | `wrap`, `unwrap`, `seal`, `open` in `src/cse.rs`; check with `cargo test` |
-| `object-storage-encryption/step-3-cse-and-rotation` | 4 (second half), 5 | `cse::rewrap`, `CseKeygen`, `CsePut`, `CseGet`, `CseRewrap` |
+`main` holds the finished lab. To write the code yourself, start from a step: each one is the lab with some function bodies replaced by `todo!()`, everything else already working. A step exists as a **tag** (a fixed starting point) and as a **branch** (the same commit, where you can commit your work).
+
+| Step | Parts | Tag | Branch | You implement |
+|---|---|---|---|---|
+| 1 | 1, 2, 3 | `object-storage-encryption/step-1-server-side` | `object-storage-encryption/step-1` | `sse_c_headers`, `Cmd::Put`, `Cmd::Get` in `src/main.rs` |
+| 2 | 4 (first half) | `object-storage-encryption/step-2-client-crypto` | `object-storage-encryption/step-2` | `wrap`, `unwrap`, `seal`, `open` in `src/cse.rs`; check with `cargo test` |
+| 3 | 4 (second half), 5 | `object-storage-encryption/step-3-cse-and-rotation` | `object-storage-encryption/step-3` | `cse::rewrap`, `CseKeygen`, `CsePut`, `CseGet`, `CseRewrap` |
+
+Work on a branch of your own, started from the step's tag:
 
 ```sh
-git switch --detach object-storage-encryption/step-1-server-side
+git switch -c my-lab object-storage-encryption/step-1-server-side
 grep -rn 'todo!' src    # your blanks
 ```
 
-Each tag already contains the solution of the previous steps. Stuck? Compare with `main`: `git diff main -- src`.
+Or just look at a step without changing anything: `git switch --detach <tag>`.
 
-Everything runs on your laptop, no Docker, no cloud account, no KMS. All keys are generated locally in `./keys`; we pretend they live in a safe, backed-up place.
+Steps are cumulative: step 2 already contains the solution of step 1, and step 3 the solutions of steps 1 and 2. Do the steps in order, reading the matching README parts as you go. When you finish a step, move on by switching to the next tag (stash or commit your work first), or compare yours with the solution: `git diff main -- src`.
 
 Reference pages, open them whenever a word or a command is unfamiliar:
 - [docs/glossary.md](docs/glossary.md): SSE, CSE, KEK, DEK, AAD, GCM, nonce...

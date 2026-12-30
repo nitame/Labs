@@ -122,3 +122,93 @@ pub fn rewrap(old_kek: &Key, new_name: &str, new_kek: &Key, env: &Envelope) -> R
         wrapped_dek: wrap(new_kek, &dek)?,
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const KEK_NAME: &str = "cse-kek-v1";
+
+    fn sealed(plaintext: &[u8]) -> (Key, Vec<u8>, Vec<u8>, Envelope) {
+        let kek = random_key();
+        let aad = aad("lab", "cse/card.txt");
+        let (ct, env) = seal(KEK_NAME, &kek, &aad, plaintext).unwrap();
+        (kek, aad, ct, env)
+    }
+
+    #[test]
+    fn round_trip() {
+        let (kek, aad, ct, env) = sealed(b"4111 1111 1111 1111");
+        assert_eq!(open(&kek, &aad, &env, &ct).unwrap(), b"4111 1111 1111 1111");
+    }
+
+    #[test]
+    fn ciphertext_hides_plaintext_and_carries_gcm_tag() {
+        let (_, _, ct, env) = sealed(b"4111 1111 1111 1111");
+        assert_eq!(ct.len(), 19 + 16, "ciphertext = plaintext + 16-byte GCM tag");
+        assert!(!ct.windows(4).any(|w| w == b"4111"));
+        assert_eq!(env.kek_name, KEK_NAME);
+        assert_eq!(env.wrapped_dek.len(), 40, "32-byte DEK + 8-byte key-wrap check");
+    }
+
+    #[test]
+    fn fresh_dek_and_nonce_per_object() {
+        let kek = random_key();
+        let aad = aad("lab", "k");
+        let (c1, e1) = seal(KEK_NAME, &kek, &aad, b"same").unwrap();
+        let (c2, e2) = seal(KEK_NAME, &kek, &aad, b"same").unwrap();
+        assert_ne!(e1.nonce, e2.nonce);
+        assert_ne!(e1.wrapped_dek, e2.wrapped_dek);
+        assert_ne!(c1, c2);
+    }
+
+    #[test]
+    fn wrong_kek_is_refused() {
+        let (_, aad, ct, env) = sealed(b"secret");
+        assert!(open(&random_key(), &aad, &env, &ct).is_err());
+    }
+
+    #[test]
+    fn moved_ciphertext_is_refused() {
+        let (kek, _, ct, env) = sealed(b"secret");
+        assert!(open(&kek, &aad("lab", "cse/moved.txt"), &env, &ct).is_err());
+    }
+
+    #[test]
+    fn tampering_is_detected() {
+        let (kek, aad, mut ct, mut env) = sealed(b"secret");
+        ct[0] ^= 1;
+        assert!(open(&kek, &aad, &env, &ct).is_err(), "ciphertext");
+        ct[0] ^= 1;
+        env.nonce[0] ^= 1;
+        assert!(open(&kek, &aad, &env, &ct).is_err(), "nonce");
+        env.nonce[0] ^= 1;
+        env.wrapped_dek[0] ^= 1;
+        assert!(open(&kek, &aad, &env, &ct).is_err(), "wrapped DEK");
+    }
+
+    #[test]
+    fn metadata_round_trip() {
+        let (_, _, _, env) = sealed(b"x");
+        let back = Envelope::from_metadata(&env.to_metadata()).unwrap();
+        assert_eq!((back.kek_name, back.nonce, back.wrapped_dek), (env.kek_name, env.nonce, env.wrapped_dek));
+    }
+
+    #[test]
+    fn rewrap_changes_only_the_wrapped_dek() {
+        let (old, aad, ct, env) = sealed(b"secret");
+        let new = random_key();
+        let re = rewrap(&old, "cse-kek-v2", &new, &env).unwrap();
+        assert_eq!(re.kek_name, "cse-kek-v2");
+        assert_eq!(re.nonce, env.nonce);
+        assert_ne!(re.wrapped_dek, env.wrapped_dek);
+        assert_eq!(open(&new, &aad, &re, &ct).unwrap(), b"secret", "ciphertext untouched, new KEK opens it");
+        assert!(open(&old, &aad, &re, &ct).is_err(), "old KEK no longer opens it");
+    }
+
+    #[test]
+    fn rewrap_with_wrong_old_kek_fails() {
+        let (_, _, _, env) = sealed(b"secret");
+        assert!(rewrap(&random_key(), "cse-kek-v2", &random_key(), &env).is_err());
+    }
+}

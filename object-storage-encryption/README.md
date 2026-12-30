@@ -12,6 +12,23 @@
 | 4 | Client-side envelope encryption (AES-256-GCM + key wrap) | 12 min |
 | 5 | Key rotation and comparison | 6 min |
 
+### Coding steps (git tags)
+
+The branch you are on (`main`) holds the finished lab. To write the code yourself, start from a tag: each one is the lab with some function bodies replaced by `todo!()`, everything else already working.
+
+| Tag | Parts | You implement |
+|---|---|---|
+| `object-storage-encryption/step-1-server-side` | 1, 2, 3 | `sse_c_headers`, `Cmd::Put`, `Cmd::Get` in `src/main.rs` |
+| `object-storage-encryption/step-2-client-crypto` | 4 (first half) | `wrap`, `unwrap`, `seal`, `open` in `src/cse.rs`; check with `cargo test` |
+| `object-storage-encryption/step-3-cse-and-rotation` | 4 (second half), 5 | `cse::rewrap`, `CseKeygen`, `CsePut`, `CseGet`, `CseRewrap` |
+
+```sh
+git switch --detach object-storage-encryption/step-1-server-side
+grep -rn 'todo!' src    # your blanks
+```
+
+Each tag already contains the solution of the previous steps. Stuck? Compare with `main`: `git diff main -- src`.
+
 Everything runs on your laptop, no Docker, no cloud account, no KMS. All keys are generated locally in `./keys`; we pretend they live in a safe, backed-up place.
 
 Reference pages, open them whenever a word or a command is unfamiliar:

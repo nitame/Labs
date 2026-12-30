@@ -15,6 +15,15 @@ cd object-storage-encryption
 nix develop
 ```
 
+## Following a lab step by step
+
+Labs that ask you to write code have git tags marking each step, named `<lab>/step-N-<name>` (with a branch `<lab>/step-N` at the same commit). `main` always holds the complete solution. See the lab's README, section "Coding steps".
+
+```sh
+git tag -l 'object-storage-encryption/*'
+git switch -c my-lab object-storage-encryption/step-1-server-side
+```
+
 ## License
 
 [MIT](LICENSE). The credentials and keys in the labs are throwaway values for local use only.

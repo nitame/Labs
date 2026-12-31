@@ -103,17 +103,9 @@ async fn upgrade_weak(State(app): Shared, headers: HeaderMap, Json(wanted): Json
 ///
 /// TODO(step 3): "/products" needs `products:read`, "/admin/users" needs `users:read`, any other
 /// path is a 404. Return a 403 response when `claims` lacks the scope.
+#[allow(unused_variables, dead_code)]
 fn narrow_scope(claims: &Claims, path: &str) -> Result<&'static str, Response> {
-    let scope = match path {
-        "/products" => "products:read",
-        "/admin/users" => "users:read",
-        _ => return Err(error(StatusCode::NOT_FOUND, "unknown route")),
-    };
-    if claims.has_scope(scope) {
-        Ok(scope)
-    } else {
-        Err(error(StatusCode::FORBIDDEN, &format!("scope {scope} required")))
-    }
+    todo!("step 3: the scope this call needs")
 }
 
 /// Call C for the user whose (verified) token is `subject_token`.
@@ -121,12 +113,12 @@ fn narrow_scope(claims: &Claims, path: &str) -> Result<&'static str, Response> {
 /// TODO(step 2): swap `subject_token` for a token aimed at `foundation-service` (`idp::token_exchange`,
 /// as client `CLIENT_ID` with `app.secret`), asking for the scope given by `narrow_scope`; answer 502 if the IdP
 /// refuses, then call C with it (`forward`).
+///
+/// TODO(step 3): this version asks for NO scope, so the exchanged token keeps everything the user had.
+/// Call `narrow_scope(claims, path)` first (return its error response) and pass `Some(scope)`.
+#[allow(unused_variables)]
 async fn call_foundation(app: &App, subject_token: &str, claims: &Claims, path: &str) -> Response {
-    let scope = match narrow_scope(claims, path) {
-        Ok(s) => s,
-        Err(r) => return r,
-    };
-    match idp::token_exchange(&app.http, &app.idp, CLIENT_ID, &app.secret, subject_token, "foundation-service", Some(scope)).await {
+    match idp::token_exchange(&app.http, &app.idp, CLIENT_ID, &app.secret, subject_token, "foundation-service", None).await {
         Ok(token) => forward(app, &token, path).await,
         Err(e) => error(StatusCode::BAD_GATEWAY, &e),
     }

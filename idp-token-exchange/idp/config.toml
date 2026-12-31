@@ -1,0 +1,47 @@
+# Rauthy configuration for the lab. Every secret below is a throwaway value for local use only.
+# Reference of all options: https://github.com/sebadob/rauthy/blob/main/config.toml
+
+[server]
+listen_address = '127.0.0.1'
+port_http = 8080
+scheme = 'http'             # plain HTTP on loopback only, like the rest of the lab
+pub_url = 'localhost:8080'  # the issuer in every token is http://localhost:8080/auth/v1/
+proxy_mode = false
+
+# Users, roles, scopes and clients are loaded from idp/bootstrap/*.json on the first start
+# (an empty database). `scripts/provision.sh` adds what the bootstrap files cannot express.
+[bootstrap]
+bootstrap_dir = 'bootstrap'
+admin_email = 'admin@localhost'
+password_plain = 'AdminPassw0rd-lab'
+# API key "lab" (Clients, Roles, Scopes, Users: read/create/update/delete), used by provision.sh.
+# The first value is the base64 of the key definition, the second one is its secret.
+api_key = 'eyJuYW1lIjoibGFiIiwiZXhwIjpudWxsLCJhY2Nlc3MiOlt7Imdyb3VwIjoiQ2xpZW50cyIsImFjY2Vzc19yaWdodHMiOlsicmVhZCIsImNyZWF0ZSIsInVwZGF0ZSIsImRlbGV0ZSJdfSx7Imdyb3VwIjoiUm9sZXMiLCJhY2Nlc3NfcmlnaHRzIjpbInJlYWQiLCJjcmVhdGUiLCJ1cGRhdGUiLCJkZWxldGUiXX0seyJncm91cCI6IlNjb3BlcyIsImFjY2Vzc19yaWdodHMiOlsicmVhZCIsImNyZWF0ZSIsInVwZGF0ZSIsImRlbGV0ZSJdfSx7Imdyb3VwIjoiVXNlcnMiLCJhY2Nlc3NfcmlnaHRzIjpbInJlYWQiLCJjcmVhdGUiLCJ1cGRhdGUiLCJkZWxldGUiXX1dfQo='
+api_key_secret = 'labLabLabLabLabLabLabLabLabLabLabLabLabLabLabLabLabLabLabLabLabLabLabLabLab12'
+
+# Embedded SQLite + cache ("hiqlite"), no external database. It also listens on 8100 and 8200.
+[cluster]
+node_id = 1
+nodes = ["1 localhost:8100 localhost:8200"]
+data_dir = 'data'
+secret_raft = "labRaftSecret0123456789"
+secret_api = "labApiSecret0123456789"
+password_dashboard = "bGFiRGFzaFBhc3N3MHJkMDEyMzQ1Njc4OQ=="  # base64
+insecure_cookie = true
+
+[access]
+cookie_mode = 'danger-insecure'  # HTTP on localhost, no secure cookies
+rfc_8252_enable = true           # loopback redirect URIs match on any port (CLI login)
+
+[encryption]
+keys = ['lab1/8aur3LgToguw05YRhq0EKmUorAVS/4Suwu6X3p5oxYU=']
+key_active = 'lab1'
+
+[webauthn]
+rp_id = 'localhost'
+rp_origin = 'http://localhost:8080'
+
+# By default Rauthy blocks, for one day and across restarts, an IP that requests an unknown path.
+# A typo in a curl would lock the learner out of the lab.
+[suspicious_requests]
+blacklist = '0s'

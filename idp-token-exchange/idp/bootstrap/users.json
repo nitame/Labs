@@ -1,0 +1,32 @@
+[
+ {
+  "email": "alice@shop.test",
+  "given_name": "Alice",
+  "family_name": "Shopper",
+  "preferred_username": "alice",
+  "password": {
+   "Plain": "AlicePassw0rd-lab"
+  },
+  "roles": [
+   "shopper"
+  ],
+  "enabled": true,
+  "email_verified": true,
+  "id": "alice0000000000000000042"
+ },
+ {
+  "email": "carol@shop.test",
+  "given_name": "Carol",
+  "family_name": "Lead",
+  "preferred_username": "carol",
+  "password": {
+   "Plain": "CarolPassw0rd-lab"
+  },
+  "roles": [
+   "catalog-admin"
+  ],
+  "enabled": true,
+  "email_verified": true,
+  "id": "carol0000000000000000044"
+ }
+]

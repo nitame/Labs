@@ -5,6 +5,7 @@ Small, self-contained hands-on labs. Each folder is one lab with its own README,
 | Lab | What you learn | Stack |
 |---|---|---|
 | [object-storage-encryption](object-storage-encryption/) | How encryption at rest (SSE-S3, SSE-C) and client-side envelope encryption work on object storage, and what each one protects against. You watch the keys cross the wire and read the server's disk and logs. | Rust, [RustFS](https://github.com/rustfs/rustfs), Nix |
+| [idp-token-exchange](idp-token-exchange/) | How an identity provider checks identity and permissions between services: break three services that mint their own tokens, then fix them with audiences, scopes and RFC 8693 token exchange. Authorization code + PKCE, client credentials, confused deputy. | Rust, [Rauthy](https://github.com/sebadob/rauthy), Nix |
 
 ## Using a lab
 

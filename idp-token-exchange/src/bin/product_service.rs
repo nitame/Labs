@@ -162,3 +162,31 @@ async fn catalog_sync(State(app): Shared, headers: HeaderMap) -> Response {
     };
     forward(&app, &token, "/products").await
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn user(scope: &str) -> Claims {
+        Claims { sub: "u".into(), scope: scope.into(), ..Claims::default() }
+    }
+
+    #[test]
+    fn asks_for_exactly_the_scope_the_route_needs() {
+        let all = user("openid products:read users:read");
+        assert_eq!(narrow_scope(&all, "/products").unwrap(), "products:read");
+        assert_eq!(narrow_scope(&all, "/admin/users").unwrap(), "users:read");
+    }
+
+    #[test]
+    fn never_asks_for_a_right_the_user_does_not_hold() {
+        let shopper = user("openid products:read");
+        assert_eq!(narrow_scope(&shopper, "/admin/users").unwrap_err().status(), StatusCode::FORBIDDEN);
+        assert_eq!(narrow_scope(&user("openid"), "/products").unwrap_err().status(), StatusCode::FORBIDDEN);
+    }
+
+    #[test]
+    fn unknown_route_is_refused() {
+        assert_eq!(narrow_scope(&user("products:read users:read"), "/other").unwrap_err().status(), StatusCode::NOT_FOUND);
+    }
+}

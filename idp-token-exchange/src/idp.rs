@@ -4,6 +4,7 @@
 //! - `client_credentials` / `token_exchange`: what a service does to get a token it needs.
 
 use crate::claims::Claims;
+#[allow(unused_imports)]
 use jsonwebtoken::{Algorithm, DecodingKey, Validation, decode, decode_header, jwk::JwkSet};
 use serde::Deserialize;
 
@@ -33,6 +34,7 @@ impl Verifier {
 
     /// The IdP's public keys. Fetched on every call to keep the lab simple; a real service caches
     /// them and refreshes when it meets an unknown `kid`.
+    #[allow(dead_code)]
     async fn jwks(&self) -> Result<JwkSet, String> {
         let reply = self.http.get(&self.jwks_url).send().await.map_err(|e| format!("IdP unreachable: {e}"))?;
         reply.json::<JwkSet>().await.map_err(|e| format!("bad JWKS: {e}"))
@@ -48,21 +50,7 @@ impl Verifier {
     ///      audience (`set_audience`), `exp`, `iss` and `aud` required (`set_required_spec_claims`) and `nbf` checked;
     ///   4. `decode::<Claims>` and return the claims; map every error to a short message.
     pub async fn verify(&self, token: &str) -> Result<Claims, String> {
-        let header = decode_header(token).map_err(|e| format!("not a JWT: {e}"))?;
-        if header.alg != Algorithm::RS256 {
-            return Err(format!("algorithm {:?} refused, the IdP signs with RS256", header.alg));
-        }
-        let kid = header.kid.ok_or("token has no kid")?;
-        let jwks = self.jwks().await?;
-        let jwk = jwks.find(&kid).ok_or("unknown signing key: not issued by our IdP")?;
-        let key = DecodingKey::from_jwk(jwk).map_err(|e| format!("bad key: {e}"))?;
-
-        let mut validation = Validation::new(Algorithm::RS256);
-        validation.set_issuer(&[&self.issuer]);
-        validation.set_audience(&[&self.audience]);
-        validation.set_required_spec_claims(&["exp", "iss", "aud"]);
-        validation.validate_nbf = true;
-        decode::<Claims>(token, &key, &validation).map(|t| t.claims).map_err(|e| e.to_string())
+        todo!("step 1: verify a token from the IdP")
     }
 }
 

@@ -139,7 +139,7 @@ scripts/proofs.sh
 |---|---|---|
 | 1 | `Verifier::verify` in `src/idp.rs`: signature via the JWKS, `iss`, `aud`, `exp`, `nbf` | The three services only accept IdP tokens aimed at them. A forged HS256 token, or a token for another service, gets a 401. A mints nothing. |
 | 2 | `client_credentials`, `token_exchange` in `src/idp.rs` and `call_foundation` in `src/bin/product_service.rs` | B calls C for the user (exchange) and for itself (client credentials). `/token/upgrade` is gone. |
-| 3 | `narrow_scope` in `src/bin/product_service.rs` | B asks for exactly the scope the call needs, and only if the user holds it. |
+| 3 | `narrow_scope` and its use in `call_foundation` (`src/bin/product_service.rs`) | B asks for exactly the scope the call needs, and only if the user holds it. Check with `cargo test`. |
 
 Questions to answer with `scripts/proofs.sh` and `curl`:
 

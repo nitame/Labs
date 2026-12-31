@@ -7,7 +7,9 @@ use crate::claims::Claims;
 use jsonwebtoken::{Algorithm, DecodingKey, Validation, decode, decode_header, jwk::JwkSet};
 use serde::Deserialize;
 
+#[allow(dead_code)]
 const EXCHANGE: &str = "urn:ietf:params:oauth:grant-type:token-exchange";
+#[allow(dead_code)]
 const ACCESS_TOKEN: &str = "urn:ietf:params:oauth:token-type:access_token";
 
 /// Checks the tokens one service receives. `audience` is the name of THIS service.
@@ -71,6 +73,7 @@ struct TokenReply {
     error: Option<String>,
 }
 
+#[allow(dead_code)]
 async fn token_request(http: &reqwest::Client, idp: &str, form: &[(&str, &str)]) -> Result<String, String> {
     let reply = http.post(format!("{idp}/oidc/token")).form(form).send().await.map_err(|e| format!("IdP unreachable: {e}"))?;
     let body: TokenReply = reply.json().await.map_err(|e| format!("bad reply from the IdP: {e}"))?;
@@ -82,13 +85,9 @@ async fn token_request(http: &reqwest::Client, idp: &str, form: &[(&str, &str)])
 ///
 /// TODO(step 2): POST to `{idp}/oidc/token` with `grant_type=client_credentials`, `client_id`,
 /// `client_secret` (in the body: this IdP rejects HTTP basic auth here) and `resource`. Use `token_request`.
+#[allow(unused_variables)]
 pub async fn client_credentials(http: &reqwest::Client, idp: &str, client_id: &str, secret: &str, resource: &str) -> Result<String, String> {
-    token_request(
-        http,
-        idp,
-        &[("grant_type", "client_credentials"), ("client_id", client_id), ("client_secret", secret), ("resource", resource)],
-    )
-    .await
+    todo!("step 2: client credentials grant")
 }
 
 /// RFC 8693: trade the token of a user for a token aimed at `audience`, for the same user.
@@ -98,6 +97,7 @@ pub async fn client_credentials(http: &reqwest::Client, idp: &str, client_id: &s
 /// TODO(step 2): POST to `{idp}/oidc/token` with `grant_type` = the exchange URN, `client_id`,
 /// `client_secret`, `subject_token`, `subject_token_type` = the access-token URN, `audience`
 /// and, when given, `scope`.
+#[allow(unused_variables)]
 pub async fn token_exchange(
     http: &reqwest::Client,
     idp: &str,
@@ -107,16 +107,5 @@ pub async fn token_exchange(
     audience: &str,
     scope: Option<&str>,
 ) -> Result<String, String> {
-    let mut form = vec![
-        ("grant_type", EXCHANGE),
-        ("client_id", client_id),
-        ("client_secret", secret),
-        ("subject_token", subject_token),
-        ("subject_token_type", ACCESS_TOKEN),
-        ("audience", audience),
-    ];
-    if let Some(scope) = scope {
-        form.push(("scope", scope));
-    }
-    token_request(http, idp, &form).await
+    todo!("step 2: RFC 8693 token exchange")
 }

@@ -111,17 +111,14 @@ fn narrow_scope(claims: &Claims, path: &str) -> Result<&'static str, Response> {
 /// Call C for the user whose (verified) token is `subject_token`.
 ///
 /// TODO(step 2): swap `subject_token` for a token aimed at `foundation-service` (`idp::token_exchange`,
-/// as client `CLIENT_ID` with `app.secret`), asking for the scope given by `narrow_scope`; answer 502 if the IdP
+/// as client `CLIENT_ID` with `app.secret`), with `scope: None` for now (step 3 narrows it); answer 502 if the IdP
 /// refuses, then call C with it (`forward`).
 ///
 /// TODO(step 3): this version asks for NO scope, so the exchanged token keeps everything the user had.
 /// Call `narrow_scope(claims, path)` first (return its error response) and pass `Some(scope)`.
 #[allow(unused_variables)]
 async fn call_foundation(app: &App, subject_token: &str, claims: &Claims, path: &str) -> Response {
-    match idp::token_exchange(&app.http, &app.idp, CLIENT_ID, &app.secret, subject_token, "foundation-service", None).await {
-        Ok(token) => forward(app, &token, path).await,
-        Err(e) => error(StatusCode::BAD_GATEWAY, &e),
-    }
+    todo!("step 2: exchange the caller's token, then call C")
 }
 
 async fn products_idp(State(app): Shared, headers: HeaderMap) -> Response {
